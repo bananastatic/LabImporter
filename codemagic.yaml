@@ -1,0 +1,43 @@
+
+workflows:
+  labimporter-ios:
+    name: LabImporter iOS Unsigned
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+
+    scripts:
+      - name: Install Java 21
+        script: |
+          brew install openjdk@21
+          export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+          echo "Java installed: $JAVA_HOME"
+
+      - name: Build unsigned iOS app
+        script: |
+          export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+          export PATH="$JAVA_HOME/bin:$PATH"
+
+          xcodebuild \
+            -project LabImporter.xcodeproj \
+            -scheme LabImporter \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            DEVELOPMENT_TEAM=0000000000 \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/LabImporter.app build/Payload/
+          cd build
+          zip -r LabImporter-unsigned.ipa Payload
+
+    artifacts:
+      - build/LabImporter-unsigned.ipa
+      - build/DerivedData/Build/Products/Release-iphoneos/*.app
+      - /tmp/xcodebuild_logs/*.log
